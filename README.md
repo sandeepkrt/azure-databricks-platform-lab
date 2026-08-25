@@ -6,7 +6,7 @@ A public, hands-on lab documenting the incremental build of an Azure Databricks 
 
 This first milestone captures only the work completed so far:
 
-- An Azure Databricks **Premium** workspace with serverless compute available.
+- An Azure Databricks **Premium** serverless workspace in **Canada Central**.
 - Unity Catalog enabled through metastore `dbw_platform_lab`.
 - Catalog `dbw_platform_lab`.
 - Medallion schemas: `bronze`, `silver`, and `gold`.
@@ -16,8 +16,20 @@ This first milestone captures only the work completed so far:
   - `silver.customers`
   - `gold.customer_summary_by_country`
   - `governance_lab.access_test`
+- Azure Data Lake Storage Gen2 account `dbwplatformlabadls01`, with the
+  `databricks` container and `customers` path.
+- Azure Databricks Access Connector `dbw-platform-lab-access`, using a
+  system-assigned managed identity.
+- Azure RBAC role **Storage Blob Data Contributor** assigned to that Access
+  Connector identity for the storage account.
+- Unity Catalog storage credential `dbw_platform_lab_storage_cred` and
+  external location `dbw_platform_lab_external`.
+- External Delta table `silver.customers_external`, backed by
+  `abfss://databricks@dbwplatformlabadls01.dfs.core.windows.net/customers` and
+  containing five customer records.
 
-No Azure Storage, Access Connector, storage credential, external location, external table, Terraform deployment, or CI/CD resource has been created for this repository yet.
+Terraform deployment and CI/CD resources are intentionally not part of this
+milestone.
 
 ## Architecture so far
 
@@ -35,6 +47,17 @@ Azure Subscription
             │   └── customer_summary_by_country
             └── governance_lab
                 └── access_test
+
+Azure Data Lake Storage Gen2
+└── dbwplatformlabadls01
+    └── databricks/customers
+        └── Delta data for silver.customers_external
+
+Azure Databricks Access Connector
+└── dbw-platform-lab-access (system-assigned managed identity)
+    └── Storage Blob Data Contributor on dbwplatformlabadls01
+        └── Unity Catalog storage credential: dbw_platform_lab_storage_cred
+            └── External location: dbw_platform_lab_external
 ```
 
 See [architecture.md](docs/architecture.md) and [unity-catalog.md](docs/unity-catalog.md) for the documented state and [databricks/sql](databricks/sql) for the associated SQL record.
@@ -52,6 +75,16 @@ terraform/databricks/ Reserved for future Databricks infrastructure code
 
 This is a public repository. Never commit subscription IDs, tenant IDs, client IDs, client secrets, Databricks personal access tokens, passwords, connection strings, storage account keys, or `.tfvars` files containing values.
 
+## Troubleshooting captured in this milestone
+
+Creating the external table initially encountered a Delta metadata/schema
+mismatch because the target path already contained an existing Delta
+transaction log. The resolution was to remove the empty external path, then
+recreate the external Delta table using an explicit schema before loading the
+five records. See [external-table.md](docs/external-table.md) and
+[04-external-table.sql](databricks/sql/04-external-table.sql).
+
 ## Next milestone
 
-Provision and document ADLS Gen2, an Access Connector, a Unity Catalog storage credential, an external location, and an external table. Those Azure resources are deliberately out of scope for this initial commit.
+Add Terraform-managed infrastructure and CI/CD without committing cloud IDs,
+credentials, tokens, or secrets.
